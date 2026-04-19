@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>USER SYSTEM</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Inter',sans-serif;
+}
+
+body{
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(270deg,#0f172a,#312e81,#1e293b);
+  background-size:300% 300%;
+  animation:bg 18s ease infinite;
+  color:white;
+}
+
+@keyframes bg{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+.container{
+  width:92%;
+  max-width:420px;
+}
+
+.card{
+  padding:14px;
+  border-radius:16px;
+  background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.15);
+  backdrop-filter:blur(12px);
+  margin-bottom:12px;
+  margin-top:10px;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.25);
+  background:rgba(255,255,255,0.05);
+  color:white;
+  outline:none;
+  transition:0.25s;
+}
+
+input:focus{
+  transform:scale(1.02);
+  border:1px solid #60a5fa;
+  box-shadow:0 0 20px rgba(96,165,250,0.3);
+}
+
+.item{
+  padding:16px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,0.2);
+  background:rgba(255,255,255,0.05);
+  text-align:center;
+  margin-bottom:10px;
+}
+
+button{
+  width:100%;
+  padding:11px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(135deg,#3b82f6,#06b6d4);
+  color:white;
+  cursor:pointer;
+  font-weight:600;
+  transition:0.25s;
+}
+
+button:hover{
+  transform:translateY(-3px);
+}
+
+button:active{
+  transform:scale(0.95);
+}
+
+/* POPUP */
+.popup{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.6);
+  display:none;
+  justify-content:center;
+  align-items:center;
+  backdrop-filter:blur(6px);
+}
+
+.box{
+  background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.2);
+  padding:22px;
+  border-radius:16px;
+  text-align:center;
+  width:260px;
+  color:white;
+  animation:pop 0.25s ease;
+}
+
+@keyframes pop{
+  from{transform:scale(0.8);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+
+/* QRIS */
+#qris{
+  width:200px;
+  margin-top:12px;
+  opacity:1;
+  transform:scale(1);
+  transition:0.4s;
+}
+
+#qris.hide{
+  opacity:0;
+  transform:scale(0.7);
+}
+
+/* SUCCESS */
+#successIcon{
+  font-size:60px;
+  color:lime;
+  opacity:0;
+  transform:scale(0.5);
+  transition:0.4s;
+  margin-top:10px;
+}
+
+#successIcon.show{
+  opacity:1;
+  transform:scale(1);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="card">
+    <input id="email" placeholder="Email kamu">
+  </div>
+
+  <div class="card">
+    <div id="list"></div>
+  </div>
+
+</div>
+
+<!-- POPUP -->
+<div class="popup" id="popup">
+  <div class="box">
+    <h3 id="title">PROCESSING</h3>
+    <p id="desc">Menunggu admin...</p>
+    <p id="desc">Wa admin 0895328913141</p>
+    <!-- QRIS -->
+    <img src="dois.png" id="qris">
+
+    <!-- SUCCESS -->
+    <div id="successIcon">✔</div>
+
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAEzToZ33xqgsKM2H8Ud-_ti_B5xJWmliM",
+  authDomain: "doisgacor.firebaseapp.com",
+  databaseURL: "https://doisgacor-default-rtdb.firebaseio.com",
+  projectId: "doisgacor",
+  storageBucket: "doisgacor.firebasestorage.app",
+  messagingSenderId: "964645364152",
+  appId: "1:964645364152:web:dac6300015cc55b50def4d",
+  measurementId: "G-842L9VYYG1"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let trx=null;
+
+const popup=document.getElementById("popup");
+const title=document.getElementById("title");
+const desc=document.getElementById("desc");
+const qris=document.getElementById("qris");
+const successIcon=document.getElementById("successIcon");
+
+const data = Array.from({ length: 10 }, (_, i) => {
+  const res = (i + 1) * 100;      // 100, 200 ... 1000
+  const harga = (i + 1) * 5000;   // ikut naik
+
+  return {
+    nama: `${res} RES`,
+    harga: harga
+  };
+});
+
+const list=document.getElementById("list");
+
+data.forEach(item=>{
+
+  const div=document.createElement("div");
+  div.className="item";
+  div.innerHTML=`<b>${item.nama}</b><br>Rp ${item.harga}`;
+
+  const btn=document.createElement("button");
+  btn.textContent="Beli";
+
+  btn.onclick=()=>{
+
+    const email=document.getElementById("email").value;
+    if(!email) return alert("Isi email dulu");
+
+    trx="TRX-"+Date.now();
+
+    db.ref("payment/"+trx).set({
+      email:email,
+      product:item.nama,
+      price:item.harga,
+      status:"pending",
+      sent:false
+    });
+
+    popup.style.display="flex";
+    title.innerText="PROCESSING";
+    desc.innerText="Menunggu admin approve...";
+
+    qris.classList.remove("hide");
+    successIcon.classList.remove("show");
+
+    listen();
+  };
+
+  div.appendChild(btn);
+  list.appendChild(div);
+});
+
+function listen(){
+
+  db.ref("payment/"+trx).on("value",snap=>{
+    const d=snap.val();
+    if(!d) return;
+
+    if(d.status==="pending"){
+      title.innerText="PROCESSING";
+      desc.innerText="Menunggu admin approve...";
+
+      qris.classList.remove("hide");
+      successIcon.classList.remove("show");
+    }
+
+    if(d.status==="success"){
+      title.innerText="SUCCESS ✔";
+      desc.innerText="Pembayaran berhasil";
+
+      // QRIS fade out
+      qris.classList.add("hide");
+
+      // SUCCESS muncul
+      setTimeout(()=>{
+        successIcon.classList.add("show");
+      },400);
+    }
+
+    if(d.status==="cancel"){
+      title.innerText="FAILED ❌";
+      desc.innerText="Dibatalkan admin";
+
+      qris.classList.add("hide");
+      successIcon.classList.remove("show");
+    }
+  });
+}
+</script>
+
+</body>
+</html>
